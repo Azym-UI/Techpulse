@@ -1,168 +1,143 @@
-// TechPulse Supabase connection.
-// The publishable key is designed for browser use; database access is protected by RLS.
+// TechPulse: shared frontend behaviour and Supabase data loading.
 const SUPABASE_URL = "https://kttkarcmvcxmcdypmkqd.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_w02DGbSEv0Hx3YWQdCE4dw_ZLKANUtR";
 
-// Keep the footer year current.
 const copyright = document.querySelector(".copyright");
-if (copyright) {
-    copyright.textContent = `© ${new Date().getFullYear()} TechPulse. All rights reserved.`;
-}
+if (copyright) copyright.textContent = `© ${new Date().getFullYear()} TechPulse. All rights reserved.`;
 
 const searchInput = document.querySelector("#story-search");
-const newsContainer = document.querySelector("#news-container");
 const searchStatus = document.querySelector("#search-status");
 const emptyState = document.querySelector("#empty-state");
-const databaseStatus = document.querySelector("#database-status");
 
-function getStoryCards() {
-    return [...document.querySelectorAll(".news-card")];
-}
-
-function filterStories() {
-    const cards = getStoryCards();
-    const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
-    let visibleCount = 0;
-
-    cards.forEach((card) => {
-        const matches = card.textContent.toLowerCase().includes(query);
-        card.hidden = !matches;
-        if (matches) visibleCount += 1;
-    });
-
-    if (searchStatus) {
-        searchStatus.textContent = query
-            ? `Showing ${visibleCount} of ${cards.length} stories for “${searchInput.value.trim()}”.`
-            : `Showing all ${cards.length} stories.`;
-    }
-
-    if (emptyState) emptyState.hidden = visibleCount !== 0;
-}
-
-function addArticleCard(article) {
-    const card = document.createElement("article");
-    card.className = "news-card database-story";
-
-    const category = document.createElement("p");
-    category.className = "news-category";
-    category.textContent = article.category || article.content_type || "AI";
-
-    const heading = document.createElement("h3");
-    heading.textContent = article.title || "Untitled article";
-
-    card.append(category, heading);
-
-    if (article.summary) {
-        const summary = document.createElement("p");
-        summary.textContent = article.summary;
-        card.append(summary);
-    }
-
-    const details = [article.author_name, article.source_name].filter(Boolean).join(" · ");
-    if (details) {
-        const metadata = document.createElement("p");
-        metadata.className = "article-meta";
-        metadata.textContent = details;
-        card.append(metadata);
-    }
-
-    if (article.source_url) {
-        try {
-            const source = new URL(article.source_url);
-            if (source.protocol === "https:" || source.protocol === "http:") {
-                const link = document.createElement("a");
-                link.href = source.href;
-                link.target = "_blank";
-                link.rel = "noopener noreferrer";
-                link.textContent = "View original source →";
-                card.append(link);
-            }
-        } catch {
-            // Ignore invalid source URLs rather than creating unsafe links.
+if (searchInput) {
+    const filterStories = () => {
+        const cards = [...document.querySelectorAll(".news-card")];
+        const query = searchInput.value.trim().toLowerCase();
+        let visible = 0;
+        cards.forEach(card => {
+            const matches = card.textContent.toLowerCase().includes(query);
+            card.hidden = !matches;
+            if (matches) visible++;
+        });
+        if (searchStatus) searchStatus.textContent = query
+            ? `Showing ${visible} of ${cards.length} topics for “${searchInput.value.trim()}”.`
+            : `Showing all ${cards.length} topics.`;
+        if (emptyState) emptyState.hidden = visible !== 0;
+    };
+    searchInput.addEventListener("input", filterStories);
+    document.addEventListener("keydown", event => {
+        const target = event.target;
+        const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target.isContentEditable;
+        if (event.key === "/" && !typing) { event.preventDefault(); searchInput.focus(); }
+        if (event.key === "Escape" && document.activeElement === searchInput) {
+            searchInput.value = ""; searchInput.dispatchEvent(new Event("input")); searchInput.blur();
         }
-    }
-
-    newsContainer.append(card);
+    });
 }
 
-async function loadPublishedArticles() {
-    if (!newsContainer) return;
+const aiFeed = document.querySelector("#ai-feed");
+const databaseStatus = document.querySelector("#database-status");
+const tabs = [...document.querySelectorAll(".ai-tab")];
+const sectionInfo = {
+    news: { title: "Latest AI News", eyebrow: "LATEST UPDATES", empty: "No AI news has been published yet." },
+    voice: { title: "AI Industry Voices", eyebrow: "PEOPLE & PERSPECTIVES", empty: "No industry posts or opinions have been published yet." },
+    research: { title: "Research", eyebrow: "PAPERS & BREAKTHROUGHS", empty: "No research updates have been published yet." },
+    breakdown: { title: "Breakdowns", eyebrow: "UNDERSTAND THE DEVELOPMENTS", empty: "No explainers or analysis have been published yet." }
+};
+let activeContentType = "news";
+let publishedArticles = [];
 
+function renderAiFeed() {
+    if (!aiFeed) return;
+    const info = sectionInfo[activeContentType];
+    const heading = document.querySelector("#ai-feed-title");
+    const eyebrow = document.querySelector("#ai-feed-eyebrow");
+    if (heading) heading.textContent = info.title;
+    if (eyebrow) eyebrow.textContent = info.eyebrow;
+    aiFeed.replaceChildren();
+
+    const matching = publishedArticles.filter(article => article.content_type === activeContentType);
+    if (!matching.length) {
+        const empty = document.createElement("p");
+        empty.className = "ai-empty";
+        empty.textContent = info.empty;
+        aiFeed.append(empty);
+        return;
+    }
+
+    matching.forEach(article => {
+        const card = document.createElement("article");
+        card.className = "ai-story-card";
+        const label = document.createElement("p");
+        label.className = "news-category";
+        label.textContent = article.category || info.title;
+        const title = document.createElement("h3");
+        title.textContent = article.title || "Untitled article";
+        card.append(label, title);
+        if (article.summary) {
+            const summary = document.createElement("p");
+            summary.className = "ai-story-summary";
+            summary.textContent = article.summary;
+            card.append(summary);
+        }
+        const meta = [article.author_name, article.source_name].filter(Boolean).join(" · ");
+        if (meta) {
+            const metadata = document.createElement("p");
+            metadata.className = "ai-story-meta";
+            metadata.textContent = meta;
+            card.append(metadata);
+        }
+        if (article.source_url) {
+            try {
+                const source = new URL(article.source_url);
+                if (["https:", "http:"].includes(source.protocol)) {
+                    const link = document.createElement("a");
+                    link.href = source.href;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.textContent = "Read original source ↗";
+                    card.append(link);
+                }
+            } catch { /* Ignore malformed source links. */ }
+        }
+        aiFeed.append(card);
+    });
+}
+
+if (tabs.length) {
+    tabs.forEach(tab => tab.addEventListener("click", () => {
+        activeContentType = tab.dataset.contentType;
+        tabs.forEach(item => {
+            const selected = item === tab;
+            item.classList.toggle("is-active", selected);
+            item.setAttribute("aria-pressed", String(selected));
+        });
+        renderAiFeed();
+    }));
+}
+
+async function loadAiArticles() {
+    if (!aiFeed) return;
     const endpoint = new URL("/rest/v1/articles", SUPABASE_URL);
     endpoint.search = new URLSearchParams({
         select: "id,title,summary,content_type,author_name,source_name,source_url,category,published_at",
         status: "eq.published",
         order: "published_at.desc.nullslast"
     });
-
     try {
         const response = await fetch(endpoint, {
-            headers: {
-                apikey: SUPABASE_PUBLISHABLE_KEY,
-                Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
-            }
+            headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}` }
         });
-
-        if (!response.ok) throw new Error(`Supabase returned ${response.status}`);
-
-        const articles = await response.json();
-        articles.forEach(addArticleCard);
-
-        if (databaseStatus) {
-            databaseStatus.textContent = articles.length
-                ? `Connected to Supabase · Loaded ${articles.length} published article(s). `
-                : "Connected to Supabase · No published articles yet. Add a published article to see it here.";
-        }
-        filterStories();
+        if (!response.ok) throw new Error(`Supabase returned HTTP ${response.status}`);
+        publishedArticles = await response.json();
+        if (databaseStatus) databaseStatus.textContent = `Connected to Supabase · ${publishedArticles.length} published item(s).`;
+        renderAiFeed();
     } catch (error) {
-        console.error("Could not load articles from Supabase:", error);
-        if (databaseStatus) {
-            databaseStatus.textContent = "The database connection could not be completed. The sample stories are still available.";
-        }
-        filterStories();
+        console.error("TechPulse could not load AI content:", error);
+        if (databaseStatus) databaseStatus.textContent = "Could not connect to the database. Please try refreshing.";
+        const empty = aiFeed.querySelector(".ai-empty");
+        if (empty) empty.textContent = "We couldn't load AI content. Please refresh the page.";
     }
 }
 
-if (searchInput) {
-    searchInput.addEventListener("input", filterStories);
-
-    // Press / to jump straight to search, unless typing in another field.
-    document.addEventListener("keydown", (event) => {
-        const target = event.target;
-        const isTyping = target instanceof HTMLInputElement ||
-            target instanceof HTMLTextAreaElement ||
-            target.isContentEditable;
-
-        if (event.key === "/" && !isTyping) {
-            event.preventDefault();
-            searchInput.focus();
-        }
-
-        if (event.key === "Escape" && document.activeElement === searchInput) {
-            searchInput.value = "";
-            filterStories();
-            searchInput.blur();
-        }
-    });
-}
-
-// Highlight the navigation link for the section currently in view.
-const navigationLinks = document.querySelectorAll(".navigation a");
-const pageSections = document.querySelectorAll("main section[id]");
-
-if ("IntersectionObserver" in window && navigationLinks.length && pageSections.length) {
-    const sectionObserver = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-            if (!entry.isIntersecting) return;
-            navigationLinks.forEach((link) => {
-                const isCurrent = link.getAttribute("href") === `#${entry.target.id}`;
-                if (isCurrent) link.setAttribute("aria-current", "location");
-                else link.removeAttribute("aria-current");
-            });
-        });
-    }, { rootMargin: "-25% 0px -60% 0px" });
-
-    pageSections.forEach((section) => sectionObserver.observe(section));
-}
-
-loadPublishedArticles();
+loadAiArticles();
