@@ -72,7 +72,10 @@ function renderAiFeed() {
         label.className = "news-category";
         label.textContent = article.category || info.title;
         const title = document.createElement("h3");
-        title.textContent = article.title || "Untitled article";
+        const articleLink = document.createElement("a");
+        articleLink.href = `../articles/index.html?id=${encodeURIComponent(article.id)}`;
+        articleLink.textContent = article.title || "Untitled article";
+        title.append(articleLink);
         card.append(label, title);
         if (article.summary) {
             const summary = document.createElement("p");
@@ -80,26 +83,25 @@ function renderAiFeed() {
             summary.textContent = article.summary;
             card.append(summary);
         }
-        const meta = [article.author_name, article.source_name].filter(Boolean).join(" · ");
+        const metaParts = [article.author_name, article.source_name];
+        if (article.published_at) {
+            const date = new Date(article.published_at);
+            if (!Number.isNaN(date.getTime())) {
+                metaParts.push(date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }));
+            }
+        }
+        const meta = metaParts.filter(Boolean).join(" · ");
         if (meta) {
             const metadata = document.createElement("p");
             metadata.className = "ai-story-meta";
             metadata.textContent = meta;
             card.append(metadata);
         }
-        if (article.source_url) {
-            try {
-                const source = new URL(article.source_url);
-                if (["https:", "http:"].includes(source.protocol)) {
-                    const link = document.createElement("a");
-                    link.href = source.href;
-                    link.target = "_blank";
-                    link.rel = "noopener noreferrer";
-                    link.textContent = "Read original source ↗";
-                    card.append(link);
-                }
-            } catch { /* Ignore malformed source links. */ }
-        }
+        const readLink = document.createElement("a");
+        readLink.className = "ai-read-link";
+        readLink.href = articleLink.href;
+        readLink.textContent = "Read on TechPulse →";
+        card.append(readLink);
         aiFeed.append(card);
     });
 }
@@ -120,7 +122,7 @@ async function loadAiArticles() {
     if (!aiFeed) return;
     const endpoint = new URL("/rest/v1/articles", SUPABASE_URL);
     endpoint.search = new URLSearchParams({
-        select: "id,title,summary,content_type,author_name,source_name,source_url,category,published_at",
+        select: "id,title,summary,content,content_type,author_name,source_name,source_url,category,published_at",
         status: "eq.published",
         order: "published_at.desc.nullslast"
     });
@@ -141,3 +143,4 @@ async function loadAiArticles() {
 }
 
 loadAiArticles();
+loadArticlePage();
