@@ -177,3 +177,16 @@ body{background:var(--bg);color:var(--text)}
 @media(max-width:520px){
   .ai-feed{grid-template-columns:1fr}
 }
+
+
+/* Dynamic article detail pages */
+.ai-story-card h3 a{color:var(--text);text-decoration:none}
+.ai-story-card h3 a:hover{color:var(--blue)}
+.ai-read-link{display:inline-block;margin-top:2px;color:var(--blue);font-size:.9rem;font-weight:750}
+.ai-read-link:hover{text-decoration:underline}
+.article-body{margin-top:28px}
+.article-body p{margin:0 0 20px;color:#334155;font-size:1.05rem;line-height:1.9}
+.article-source{margin-top:38px;padding:22px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.article-source p{margin-bottom:10px;color:var(--muted);font-size:.9rem}
+.article-source a{color:var(--blue);font-weight:800}
+.article-source a:hover{text-decoration:underline}
