@@ -142,5 +142,132 @@ async function loadAiArticles() {
     }
 }
 
+
+async function loadArticlePage() {
+    const articleContent = document.querySelector("#article-content");
+    if (!articleContent) return;
+
+    const articleId = new URLSearchParams(window.location.search).get("id");
+    if (!articleId || !/^\\d+$/.test(articleId)) {
+        showArticleError(articleContent, "That article could not be found. Return to the AI page and choose a story.");
+        return;
+    }
+
+    const endpoint = new URL("/rest/v1/articles", SUPABASE_URL);
+    endpoint.search = new URLSearchParams({
+        select: "id,title,summary,content,content_type,author_name,source_name,source_url,category,published_at",
+        id: `eq.${articleId}`,
+        status: "eq.published",
+        limit: "1"
+    });
+
+    try {
+        const response = await fetch(endpoint, {
+            headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}` }
+        });
+        if (!response.ok) throw new Error(`Supabase returned HTTP ${response.status}`);
+        const rows = await response.json();
+        if (!rows.length) throw new Error("Article not found");
+        const article = rows[0];
+
+        document.title = `${article.title} | TechPulse`;
+        articleContent.replaceChildren();
+
+        const back = document.createElement("a");
+        back.className = "article-back-link";
+        back.href = "../ai/index.html";
+        back.textContent = "← Back to AI stories";
+
+        const category = document.createElement("p");
+        category.className = "news-category";
+        category.textContent = article.category || sectionInfo[article.content_type]?.title || "Artificial Intelligence";
+
+        const title = document.createElement("h1");
+        title.textContent = article.title || "Untitled article";
+
+        const lead = document.createElement("p");
+        lead.className = "article-lead";
+        lead.textContent = article.summary || "";
+
+        const meta = document.createElement("div");
+        meta.className = "article-meta";
+        const metaValues = [
+            article.author_name,
+            article.source_name,
+            article.published_at ? new Date(article.published_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) : ""
+        ].filter(Boolean);
+        metaValues.forEach((value, index) => {
+            if (index) {
+                const separator = document.createElement("span");
+                separator.textContent = "·";
+                meta.append(separator);
+            }
+            const item = document.createElement("span");
+            item.textContent = value;
+            meta.append(item);
+        });
+
+        articleContent.append(back, category, title);
+        if (article.summary) articleContent.append(lead);
+        if (metaValues.length) articleContent.append(meta);
+
+        const body = document.createElement("div");
+        body.className = "article-body";
+        const paragraphs = (article.content || "").split(/\\n\\s*\\n/).map(part => part.trim()).filter(Boolean);
+        if (paragraphs.length) {
+            paragraphs.forEach(paragraphText => {
+                const paragraph = document.createElement("p");
+                paragraph.textContent = paragraphText;
+                body.append(paragraph);
+            });
+        } else {
+            const paragraph = document.createElement("p");
+            paragraph.textContent = "A full TechPulse write-up for this story is not available yet. Visit the original source below for more details.";
+            body.append(paragraph);
+        }
+        articleContent.append(body);
+
+        if (article.source_url) {
+            try {
+                const source = new URL(article.source_url);
+                if (["https:", "http:"].includes(source.protocol)) {
+                    const sourceBlock = document.createElement("div");
+                    sourceBlock.className = "article-source";
+                    const note = document.createElement("p");
+                    note.textContent = article.source_name ? `Original reporting and information: ${article.source_name}` : "Read the original publication";
+                    const link = document.createElement("a");
+                    link.href = source.href;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.textContent = "Visit original source ↗";
+                    sourceBlock.append(note, link);
+                    articleContent.append(sourceBlock);
+                }
+            } catch { /* Ignore malformed source links. */ }
+        }
+
+        const bottomBack = document.createElement("a");
+        bottomBack.className = "article-back-link article-bottom-link";
+        bottomBack.href = "../ai/index.html";
+        bottomBack.textContent = "← Explore more AI stories";
+        articleContent.append(bottomBack);
+    } catch (error) {
+        console.error("TechPulse could not load this article:", error);
+        showArticleError(articleContent, "We couldn't load this article. It may no longer be available, or the database connection may have failed.");
+    }
+}
+
+function showArticleError(container, messageText) {
+    container.replaceChildren();
+    const back = document.createElement("a");
+    back.className = "article-back-link";
+    back.href = "../ai/index.html";
+    back.textContent = "← Back to AI stories";
+    const message = document.createElement("p");
+    message.className = "ai-empty";
+    message.textContent = messageText;
+    container.append(back, message);
+}
+
 loadAiArticles();
 loadArticlePage();
