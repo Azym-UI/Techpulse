@@ -148,7 +148,7 @@ async function loadArticlePage() {
     if (!articleContent) return;
 
     const articleId = new URLSearchParams(window.location.search).get("id");
-    if (!articleId || !/^\\d+$/.test(articleId)) {
+    if (!articleId || !Number.isSafeInteger(Number(articleId)) || Number(articleId) < 1) {
         showArticleError(articleContent, "That article could not be found. Return to the AI page and choose a story.");
         return;
     }
@@ -213,7 +213,7 @@ async function loadArticlePage() {
 
         const body = document.createElement("div");
         body.className = "article-body";
-        const paragraphs = (article.content || "").split(/\\n\\s*\\n/).map(part => part.trim()).filter(Boolean);
+        const paragraphs = (article.content || "").split(/\r?\n\s*\r?\n/).map(part => part.trim()).filter(Boolean);
         if (paragraphs.length) {
             paragraphs.forEach(paragraphText => {
                 const paragraph = document.createElement("p");
