@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Follow AI news, industry voices, research and explainers on TechPulse.">
+    <title>Artificial Intelligence | TechPulse</title>
+    <link rel="stylesheet" href="../style.css">
+    <script src="../script.js" defer></script>
+</head>
+<body class="ai-hub-page">
+    <header class="site-header">
+        <a href="../index.html" class="logo">Tech<span>Pulse</span></a>
+        <nav class="navigation" aria-label="Main navigation">
+            <a href="../index.html">Home</a>
+            <a href="index.html" aria-current="page">AI</a>
+            <a href="../index.html#gaming">Gaming</a>
+            <a href="../index.html#programming">Programming</a>
+            <a href="../index.html#gadgets">Gadgets</a>
+        </nav>
+    </header>
+    <main>
+        <section class="ai-hero">
+            <div class="ai-hero-art" role="img" aria-label="Abstract artificial intelligence illustration">
+                <span class="ai-orbit ai-orbit-one"></span><span class="ai-orbit ai-orbit-two"></span>
+                <span class="ai-core">AI</span><span class="ai-art-caption">IDEAS · RESEARCH · TECHNOLOGY</span>
+            </div>
+            <div class="ai-hero-copy">
+                <p class="section-label">THE TECHPULSE AI DESK</p>
+                <h1>Artificial Intelligence</h1>
+                <p>Follow the breakthroughs, announcements and conversations shaping artificial intelligence.</p>
+            </div>
+        </section>
+        <section class="ai-content-section">
+            <div class="section-heading">
+                <p class="section-label">EXPLORE THE AI LANDSCAPE</p>
+                <h2>What are you looking for?</h2>
+                <p class="section-description">Choose a section. Each tab shows a different kind of AI content.</p>
+            </div>
+            <div class="ai-tabs" role="group" aria-label="AI content sections">
+                <button class="ai-tab is-active" type="button" data-content-type="news" aria-pressed="true"><span>Latest AI News</span><small>Announcements & updates</small></button>
+                <button class="ai-tab" type="button" data-content-type="voice" aria-pressed="false"><span>AI Industry Voices</span><small>Public posts & opinions</small></button>
+                <button class="ai-tab" type="button" data-content-type="research" aria-pressed="false"><span>Research</span><small>Papers & breakthroughs</small></button>
+                <button class="ai-tab" type="button" data-content-type="breakdown" aria-pressed="false"><span>Breakdowns</span><small>Explanations & analysis</small></button>
+            </div>
+            <div class="ai-feed-heading">
+                <div><p class="section-label" id="ai-feed-eyebrow">LATEST UPDATES</p><h2 id="ai-feed-title">Latest AI News</h2></div>
+                <p class="database-status" id="database-status" aria-live="polite">Connecting to the TechPulse database…</p>
+            </div>
+            <div class="ai-feed" id="ai-feed" aria-live="polite">
+                <p class="ai-empty">Loading published AI content…</p>
+            </div>
+        </section>
+    </main>
+    <footer class="site-footer">
+        <a href="../index.html" class="logo">Tech<span>Pulse</span></a>
+        <p>Exploring technology, one story at a time.</p>
+        <p class="copyright">© 2026 TechPulse. All rights reserved.</p>
+    </footer>
+</body>
+</html>
