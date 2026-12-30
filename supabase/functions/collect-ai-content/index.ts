@@ -5,13 +5,14 @@ type FeedSource = {
   name: string;
   url: string;
   contentType: "news" | "research";
+  allowedHosts: string[];
 };
 
 const SOURCES: FeedSource[] = [
-  { name: "OpenAI", url: "https://openai.com/news/rss.xml", contentType: "news" },
-  { name: "Google DeepMind", url: "https://deepmind.google/blog/rss.xml", contentType: "news" },
-  { name: "Google AI", url: "https://blog.google/innovation-and-ai/technology/ai/rss/", contentType: "news" },
-  { name: "arXiv", url: "https://rss.arxiv.org/rss/cs.AI", contentType: "research" },
+  { name: "OpenAI", url: "https://openai.com/news/rss.xml", contentType: "news", allowedHosts: ["openai.com"] },
+  { name: "Google DeepMind", url: "https://deepmind.google/blog/rss.xml", contentType: "news", allowedHosts: ["deepmind.google"] },
+  { name: "Google AI", url: "https://blog.google/innovation-and-ai/technology/ai/rss/", contentType: "news", allowedHosts: ["blog.google"] },
+  { name: "arXiv", url: "https://rss.arxiv.org/rss/cs.AI", contentType: "research", allowedHosts: ["arxiv.org"] },
 ];
 
 function firstText(parent: Element, names: string[]): string {
@@ -47,7 +48,7 @@ function extractItems(xml: string) {
   const atomEntries = Array.from(document.getElementsByTagName("entry"));
   const nodes = rssItems.length ? rssItems : atomEntries;
 
-  return nodes.slice(0, 15).map((node) => {
+  return nodes.slice(0, 10).map((node) => {
     const title = firstText(node, ["title"]);
     const summary = firstText(node, ["description", "summary", "content:encoded", "content"]);
 
@@ -116,7 +117,11 @@ Deno.serve(
             continue;
           }
 
-          if (parsedUrl.protocol !== "https:") {
+          const trustedHost = source.allowedHosts.some((host) =>
+            parsedUrl.hostname === host || parsedUrl.hostname.endsWith(`.${host}`)
+          );
+
+          if (parsedUrl.protocol !== "https:" || !trustedHost) {
             report.rejected += 1;
             continue;
           }
