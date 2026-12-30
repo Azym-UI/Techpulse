@@ -216,9 +216,14 @@ async function loadArticlePage() {
         const paragraphs = (article.content || "").split(/\r?\n\s*\r?\n/).map(part => part.trim()).filter(Boolean);
         if (paragraphs.length) {
             paragraphs.forEach(paragraphText => {
-                const paragraph = document.createElement("p");
-                paragraph.textContent = paragraphText;
-                body.append(paragraph);
+                // Content headings are stored as **Heading** so they can be
+                // displayed as real section headings without inserting HTML.
+                const isHeading = /^\*\*.+\*\*$/.test(paragraphText);
+                const section = document.createElement(isHeading ? "h2" : "p");
+                section.textContent = isHeading
+                    ? paragraphText.slice(2, -2)
+                    : paragraphText.replace(/\*\*(.*?)\*\*/g, "$1");
+                body.append(section);
             });
         } else {
             const paragraph = document.createElement("p");
